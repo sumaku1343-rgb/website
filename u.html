@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Abhilasha Coaching Portal</title>
+<style>
+body{font-family:Arial;margin:0;background:#eef;text-align:center}
+.header{background:#0d47a1;color:#fff;padding:15px}
+.box{background:#fff;padding:20px;margin:20px auto;width:350px;
+border-radius:10px;box-shadow:0 0 10px gray}
+input,button,select,textarea{padding:10px;margin:5px;width:90%}
+button{background:#0d47a1;color:#fff;border:none;border-radius:5px}
+.hidden{display:none}
+#card{border:1px solid black;padding:10px}
+</style>
+</head>
+
+<body>
+
+<div class="header">
+<h2>📚 ABHILASHA COACHING CENTRE</h2>
+<p>Kali Asthan, Company Sarai, Sasaram | 📞 8538989073</p>
+</div>
+
+<!-- LOGIN -->
+<div class="box" id="loginBox">
+<h3>Login</h3>
+<input id="adm" placeholder="Admission No">
+<button onclick="login()">Student Login</button>
+<button onclick="openAdmin()">Admin</button>
+<button onclick="openTeacher()">Teacher</button>
+</div>
+
+<!-- DASHBOARD -->
+<div class="box hidden" id="dashboard">
+<h3 id="name"></h3>
+<button onclick="show('fee')">Fee</button>
+<button onclick="show('attendance')">Attendance</button>
+<button onclick="show('homework')">Homework</button>
+<button onclick="show('notice')">Notice</button>
+<button onclick="show('result')">Result</button>
+<button onclick="showID()">ID Card</button>
+<br><br>
+<button onclick="logout()">Logout</button>
+</div>
+
+<!-- SECTIONS -->
+<div class="box hidden" id="fee"><p id="feeData"></p><button onclick="back()">Back</button></div>
+<div class="box hidden" id="attendance"><p id="attData"></p><button onclick="back()">Back</button></div>
+<div class="box hidden" id="homework"><p id="hwData"></p><button onclick="back()">Back</button></div>
+<div class="box hidden" id="notice"><p id="noticeData"></p><button onclick="back()">Back</button></div>
+<div class="box hidden" id="result"><p id="resultData"></p><button onclick="back()">Back</button></div>
+
+<!-- ID CARD -->
+<div class="box hidden" id="idcard">
+<div id="card">
+<h3>Student ID</h3>
+<p id="cardName"></p>
+<p id="cardAdm"></p>
+<img id="cardPhoto" width="80">
+</div>
+<button onclick="downloadID()">Download</button>
+<button onclick="back()">Back</button>
+</div>
+
+<!-- ADMIN -->
+<div class="box hidden" id="admin">
+<h3>Admin Panel</h3>
+
+<input id="aName" placeholder="Name">
+<input id="aAdm" placeholder="Admission No">
+<input id="aFee" placeholder="Total Fee">
+<button onclick="addStudent()">Add Student</button>
+
+<input type="file" onchange="uploadPhoto(event)">
+
+<h4>💰 Fee Payment</h4>
+<input id="payAdm" placeholder="Admission No">
+<input id="payAmount" placeholder="Amount Paid">
+<button onclick="payFee()">Submit Payment</button>
+
+<input type="date" id="hwDate">
+<input id="hwText" placeholder="Homework">
+<button onclick="addHomework()">Add Homework</button>
+
+<input id="attAdm" placeholder="Adm No">
+<input type="date" id="attDate">
+<select id="attStatus"><option>Present</option><option>Absent</option></select>
+<button onclick="markAttendance()">Mark Attendance</button>
+
+<textarea id="noticeInput" placeholder="Notice"></textarea>
+<button onclick="saveNotice()">Save Notice</button>
+
+<button onclick="backLogin()">Back</button>
+</div>
+
+<!-- TEACHER -->
+<div class="box hidden" id="teacher">
+<h3>Teacher Panel</h3>
+<input id="tAdm" placeholder="Admission No">
+<input id="tSub" placeholder="Subject">
+<input id="tMarks" placeholder="Marks">
+<button onclick="addResult()">Add Result</button>
+<button onclick="backLogin()">Back</button>
+</div>
+
+<script>
+
+// STORAGE
+let students=JSON.parse(localStorage.getItem("students"))||{};
+let homework=JSON.parse(localStorage.getItem("homework"))||{};
+let attendance=JSON.parse(localStorage.getItem("attendance"))||{};
+let notice=localStorage.getItem("notice")||"Welcome";
+let results=JSON.parse(localStorage.getItem("results"))||{};
+let photos=JSON.parse(localStorage.getItem("photos"))||{};
+let feePayments=JSON.parse(localStorage.getItem("feePayments"))||{};
+let currentAdm="";
+
+// LOGIN
+function login(){
+let adm=document.getElementById("adm").value;
+if(students[adm]){
+currentAdm=adm;
+let s=students[adm];
+hideAll();
+dashboard.classList.remove("hidden");
+
+name.innerText="Welcome "+s.name;
+noticeData.innerText=notice;
+
+loadFee(adm);
+loadHomework();
+loadAttendance(adm);
+loadResult(adm);
+
+}else alert("Invalid Admission No");
+}
+
+// ADMIN PASSWORD
+function openAdmin(){
+let pass=prompt("Enter Admin Password");
+if(pass==="admin123"){
+hideAll();
+admin.classList.remove("hidden");
+}else alert("Wrong Password");
+}
+
+// ADD STUDENT
+function addStudent(){
+students[aAdm.value]={
+name:aName.value,
+totalFee:Number(aFee.value)
+};
+save("students",students);
+alert("Student Added");
+}
+
+// FEE PAYMENT
+function payFee(){
+let adm=payAdm.value;
+let amount=payAmount.value;
+
+if(!students[adm]) return alert("Student not found");
+if(!amount) return alert("Enter amount");
+
+let now=new Date();
+let date=now.toLocaleDateString();
+let time=now.toLocaleTimeString();
+
+if(!feePayments[adm]) feePayments[adm]=[];
+
+let receipt={amount,date,time};
+
+feePayments[adm].push(receipt);
+save("feePayments",feePayments);
+
+alert("Payment Saved");
+
+// PRINT RECEIPT
+let s=students[adm];
+let w=window.open("");
+w.document.write(`
+<h2>ABHILASHA COACHING CENTRE</h2>
+<hr>
+<p>Name: ${s.name}</p>
+<p>Adm: ${adm}</p>
+<p>Amount: ₹${amount}</p>
+<p>Date: ${date}</p>
+<p>Time: ${time}</p>
+`);
+w.print();
+}
+
+// LOAD FEE
+function loadFee(adm){
+let t="";
+let total=students[adm].totalFee||0;
+let paid=0;
+
+if(feePayments[adm]){
+feePayments[adm].forEach(p=>{
+paid+=Number(p.amount);
+t+="₹"+p.amount+" | "+p.date+" | "+p.time+"<br>";
+});
+}
+
+let remain=total-paid;
+
+feeData.innerHTML=`
+<b>Total:</b> ₹${total}<br>
+<b>Paid:</b> ₹${paid}<br>
+<b>Remaining:</b> ₹${remain}<hr>
+${t}
+`;
+}
+
+// HOMEWORK
+function addHomework(){
+homework[hwDate.value]=hwText.value;
+save("homework",homework);
+alert("Saved");
+}
+function loadHomework(){
+let t="";
+for(let d in homework)t+=d+" : "+homework[d]+"<br>";
+hwData.innerHTML=t||"No Data";
+}
+
+// ATTENDANCE
+function markAttendance(){
+if(!attendance[attAdm.value])attendance[attAdm.value]={};
+attendance[attAdm.value][attDate.value]=attStatus.value;
+save("attendance",attendance);
+alert("Saved");
+}
+function loadAttendance(adm){
+let t="";
+if(attendance[adm])
+for(let d in attendance[adm])
+t+=d+" : "+attendance[adm][d]+"<br>";
+attData.innerHTML=t||"No Data";
+}
+
+// RESULT
+function openTeacher(){hideAll();teacher.classList.remove("hidden")}
+function addResult(){
+if(!results[tAdm.value])results[tAdm.value]=[];
+results[tAdm.value].push(tSub.value+" : "+tMarks.value);
+save("results",results);
+alert("Added");
+}
+function loadResult(adm){
+let t="";
+if(results[adm])results[adm].forEach(r=>t+=r+"<br>");
+resultData.innerHTML=t||"No Result";
+}
+
+// PHOTO
+function uploadPhoto(e){
+let reader=new FileReader();
+reader.onload=function(){
+photos[aAdm.value]=reader.result;
+save("photos",photos);
+};
+reader.readAsDataURL(e.target.files[0]);
+}
+
+// ID CARD
+function showID(){
+let s=students[currentAdm];
+cardName.innerText="Name: "+s.name;
+cardAdm.innerText="Adm: "+currentAdm;
+cardPhoto.src=photos[currentAdm]||"";
+show("idcard");
+}
+function downloadID(){
+let w=window.open("");
+w.document.write(card.innerHTML);
+w.print();
+}
+
+// NOTICE
+function saveNotice(){
+localStorage.setItem("notice",noticeInput.value);
+alert("Saved");
+}
+
+// UTIL
+function save(k,v){localStorage.setItem(k,JSON.stringify(v))}
+function show(id){hideAll();document.getElementById(id).classList.remove("hidden")}
+function back(){hideAll();dashboard.classList.remove("hidden")}
+function logout(){location.reload()}
+function hideAll(){document.querySelectorAll('.box').forEach(b=>b.classList.add("hidden"))}
+function backLogin(){hideAll();loginBox.classList.remove("hidden")}
+
+</script>
+
+</body>
+</html>
